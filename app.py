@@ -8,24 +8,103 @@ import plotly.express as px
 # ==========================================
 st.set_page_config(
     page_title="Visual ML Lab",
-    page_icon="🧠",
+    page_icon="✨",
     layout="wide",
     initial_sidebar_state="expanded"
 )
 
 # ==========================================
+# CUSTOM CSS FOR PREMIUM VIBE (GLASSMORPHISM & NEON)
+# ==========================================
+st.markdown("""
+<style>
+    /* Styling the main container */
+    .block-container {
+        padding-top: 1.5rem;
+        padding-bottom: 2rem;
+    }
+    
+    /* Make headers glowing and premium */
+    h1 {
+        background: -webkit-linear-gradient(45deg, #00F0FF, #FF007F);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        font-family: 'Inter', sans-serif;
+        font-weight: 800;
+        letter-spacing: -0.5px;
+    }
+    
+    h2, h3 {
+        color: #E0E0E0;
+        font-family: 'Inter', sans-serif;
+        font-weight: 600;
+    }
+    
+    /* Key Takeaway cards */
+    div.stAlert {
+        border-radius: 12px;
+        background: rgba(40, 40, 55, 0.3) !important;
+        border-left: 4px solid #00F0FF !important;
+        border-right: 1px solid rgba(255, 255, 255, 0.05);
+        border-top: 1px solid rgba(255, 255, 255, 0.05);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        color: #E0E0E0;
+        box-shadow: 0px 8px 24px rgba(0, 0, 0, 0.3);
+        backdrop-filter: blur(10px);
+    }
+    
+    /* Custom metric styling */
+    [data-testid="stMetricValue"] {
+        background: -webkit-linear-gradient(45deg, #00FFAA, #00F0FF);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        font-size: 2.8rem;
+        font-weight: 800;
+    }
+    [data-testid="stMetricLabel"] {
+        font-size: 1.1rem;
+        color: #A0A0B0;
+        font-weight: 500;
+    }
+
+    /* Tabs Styling */
+    .stTabs [data-baseweb="tab-list"] {
+        gap: 8px;
+    }
+    .stTabs [data-baseweb="tab"] {
+        background-color: transparent;
+        border-radius: 8px 8px 0 0;
+        padding: 10px 20px;
+        color: #A0A0B0;
+        font-weight: 600;
+        transition: all 0.3s ease;
+    }
+    .stTabs [aria-selected="true"] {
+        color: #00F0FF !important;
+        border-bottom: 2px solid #00F0FF !important;
+        background: rgba(0, 240, 255, 0.05);
+    }
+</style>
+""", unsafe_allow_html=True)
+
+# Colors theme globally defined for Plotly rendering
+C_DATA = '#00F0FF'  # Neon Cyan
+C_PRED = '#FF007F'  # Neon Magenta
+C_GD = '#00FFAA'    # Electric Green
+C_RES = '#FFD700'   # Gold
+C_TEXT = '#E0E0E0'
+BG_COLOR = 'rgba(0,0,0,0)' # Transparent for Plotly to absorb Streamlit's dark background
+PLOTLY_TEMPLATE = "plotly_dark"
+
+# ==========================================
 # HELPER FUNCTIONS
 # ==========================================
 def compute_mse(m, b, X, y):
-    """Computes the Mean Squared Error for given parameters."""
     predictions = m * X + b
     return np.mean((predictions - y) ** 2)
 
+@st.cache_data
 def gradient_descent(X, y, m_init, b_init, lr, epochs):
-    """
-    Performs gradient descent optimization for linear regression.
-    Returns a history of parameters and costs.
-    """
     m = m_init
     b = b_init
     history = []
@@ -43,11 +122,9 @@ def gradient_descent(X, y, m_init, b_init, lr, epochs):
         m -= lr * m_grad
         b -= lr * b_grad
         
-        # Stop early if diverging to avoid overflow errors
         if cost > 1e12 or np.isnan(cost) or np.isinf(cost):
             break
             
-    # Always append the final state
     y_pred = m * X + b
     error = y_pred - y
     final_cost = np.mean(error**2)
@@ -55,42 +132,61 @@ def gradient_descent(X, y, m_init, b_init, lr, epochs):
     
     return history
 
+def apply_premium_layout(fig, title="", xtitle="", ytitle=""):
+    """Applies a consistent, premium dark theme layout to Plotly figures."""
+    fig.update_layout(
+        title=dict(text=title, font=dict(size=20, color=C_TEXT)),
+        xaxis_title=xtitle,
+        yaxis_title=ytitle,
+        template=PLOTLY_TEMPLATE,
+        plot_bgcolor=BG_COLOR,
+        paper_bgcolor=BG_COLOR,
+        font=dict(color=C_TEXT),
+        margin=dict(l=40, r=40, t=60, b=40),
+        hoverlabel=dict(bgcolor="rgba(20,20,25,0.9)", font_size=14, font_family="Inter")
+    )
+    fig.update_xaxes(showgrid=True, gridcolor='rgba(255,255,255,0.1)', zerolinecolor='rgba(255,255,255,0.2)')
+    fig.update_yaxes(showgrid=True, gridcolor='rgba(255,255,255,0.1)', zerolinecolor='rgba(255,255,255,0.2)')
+    return fig
+
 # ==========================================
 # UI COMPONENTS AND SIDEBAR
 # ==========================================
-st.title("🧠 Visual ML Lab: Interactive Learning of Machine Learning Algorithms")
+st.title("✨ Visual ML Lab")
 st.markdown("""
-Welcome to the interactive ML lab! This application visualizes how **Linear Regression** and **Gradient Descent** work.
-Adjust the parameters on the left to see how the model adapts and learns from the dataset in real-time.
-""")
+<div style='font-size: 1.1rem; color: #A0A0B0; margin-bottom: 25px;'>
+Interactive visual engine designed to explore <b>Linear Regression</b> and <b>Gradient Descent</b>. <br>
+Tune hyper-parameters on the sidebar and observe real-time geometric adaptations.
+</div>
+""", unsafe_allow_html=True)
 
-st.sidebar.header("🎛️ Controls")
+st.sidebar.header("🎛️ Engine Controls")
 
 # Data Selection
 dataset_type = st.sidebar.selectbox("Dataset selection", ["Linear (clean)", "Noisy", "With outliers"])
-noise_level = st.sidebar.slider("Noise level", 0.0, 20.0, 5.0, step=0.5)
+noise_level = st.sidebar.slider("Noise intensity", 0.0, 20.0, 5.0, step=0.5)
 
 st.sidebar.markdown("---")
 # Optimization parameters
 st.sidebar.subheader("Gradient Descent")
-learning_rate = st.sidebar.slider("Learning rate", 0.001, 1.0, 0.05, step=0.001, format="%.3f")
-n_iterations = st.sidebar.slider("Number of iterations", 10, 500, 100)
+learning_rate = st.sidebar.slider("Learning rate (α)", 0.001, 1.0, 0.05, step=0.001, format="%.3f")
+n_iterations = st.sidebar.slider("Epochs (iterations)", 10, 500, 100)
 
 st.sidebar.markdown("---")
 # Manual Parameters
-st.sidebar.subheader("Manual Model Parameters")
-m_val = st.sidebar.slider("Slope (m)", -10.0, 10.0, 1.0, step=0.1)
-b_val = st.sidebar.slider("Intercept (b)", -20.0, 20.0, 0.0, step=0.5)
+st.sidebar.subheader("Manual Projection")
+m_val = st.sidebar.slider("Slope (m) vector", -10.0, 10.0, 1.0, step=0.1)
+b_val = st.sidebar.slider("Intercept (b) bias", -20.0, 20.0, 0.0, step=0.5)
 
 st.sidebar.markdown("---")
 # Toggles
-st.sidebar.subheader("Visual Toggles")
-show_gd = st.sidebar.toggle("Show Gradient Descent", True)
-show_residuals = st.sidebar.toggle("Show Residuals", True)
-add_outliers = st.sidebar.toggle("Add Outliers", False)
+st.sidebar.subheader("Visual Overlays")
+show_gd = st.sidebar.toggle("🌌 Show Gradient Descent path", True)
+show_residuals = st.sidebar.toggle("📏 Show Error Residuals", True)
+add_outliers = st.sidebar.toggle("🧨 Detonate Outliers", False)
 
 # ==========================================
-# DATA GENERATION
+# DATA GENERATION (Deterministic)
 # ==========================================
 np.random.seed(42)
 X = np.linspace(0, 10, 50)
@@ -103,20 +199,17 @@ elif dataset_type == "Noisy":
     y = true_m * X + true_b + np.random.normal(0, noise_level, len(X))
 elif dataset_type == "With outliers":
     y = true_m * X + true_b + np.random.normal(0, noise_level, len(X))
-    # Inject large outliers
     y[5] += 60
     y[40] -= 70
 
-# Additional manual outlier toggle
 if add_outliers and dataset_type != "With outliers":
     y[10] += 80
     y[35] -= 60
 
-# Model predictions for manual parameters
 y_pred_manual = m_val * X + b_val
 current_mse = compute_mse(m_val, b_val, X, y)
 
-# Precompute loss landscape for visualizations
+# Precalculate Loss Landscape
 m_range = np.linspace(-15, 15, 60)
 b_range = np.linspace(-25, 25, 60)
 M_grid, B_grid = np.meshgrid(m_range, b_range)
@@ -129,180 +222,181 @@ for i in range(M_grid.shape[0]):
 # MAIN TABS LOGIC
 # ==========================================
 tab1, tab2, tab3, tab4, tab5, tab6 = st.tabs([
-    "📈 1. Data & Line Fit", 
-    "📏 2. Error Visualization", 
-    "⛰️ 3. Loss Landscape", 
-    "🏃 4. Gradient Descent", 
-    "🧪 5. LR Experiments", 
-    "🌪️ 6. Noise & Outliers"
+    "📈 Data Formations", 
+    "📏 Error Topology", 
+    "⛰️ Loss Landscape", 
+    "🏃 Optimizer Matrix", 
+    "🧪 Learning Rates", 
+    "🌪️ Anomaly Shifts"
 ])
 
 with tab1:
     st.header("Linear Regression: Data and Line Fit")
-    st.write("Linear Regression tries to fit a straight line ($y = mx + b$) to a set of data points, finding the best parameters. Adjust $m$ and $b$ manually on the sidebar and watch the line change!")
+    st.markdown("Adjust the configuration scalars on the left to project an optimal linear subspace onto the coordinate grid.")
     
     fig1 = go.Figure()
-    fig1.add_trace(go.Scatter(x=X, y=y, mode='markers', name='Dataset', marker=dict(color='dodgerblue', size=8)))
-    fig1.add_trace(go.Scatter(x=X, y=y_pred_manual, mode='lines', name=f'Manual Line (m={m_val}, b={b_val})', line=dict(color='salmon', width=3)))
+    # Data Scatter
+    fig1.add_trace(go.Scatter(x=X, y=y, mode='markers', name='Data Vector', 
+                              marker=dict(color=C_DATA, size=10, line=dict(color='white', width=1), opacity=0.85),
+                              hovertemplate='Feature: %{x:.2f}<br>Target: %{y:.2f}<extra></extra>'))
+    
+    # Target manual line
+    fig1.add_trace(go.Scatter(x=X, y=y_pred_manual, mode='lines', name=f'Manual Projection', 
+                              line=dict(color=C_PRED, width=4)))
     
     if show_gd:
         gd_history_full = gradient_descent(X, y, m_val, b_val, learning_rate, n_iterations)
-        final_gd_m = gd_history_full[-1]['m']
-        final_gd_b = gd_history_full[-1]['b']
-        fig1.add_trace(go.Scatter(x=X, y=final_gd_m * X + final_gd_b, mode='lines', name=f'Gradient Descent Fit', line=dict(color='springgreen', dash='dash', width=3)))
+        fm, fb = gd_history_full[-1]['m'], gd_history_full[-1]['b']
+        fig1.add_trace(go.Scatter(x=X, y=fm * X + fb, mode='lines', name=f'Gradient Descent Solution', 
+                                  line=dict(color=C_GD, dash='dash', width=3)))
         
-    fig1.update_layout(title="Interactive Regression Line", xaxis_title="X (Feature)", yaxis_title="y (Target)", hovermode="x")
+    fig1 = apply_premium_layout(fig1, "Interactive Subspace Projection", "Feature Matrix (X)", "Target Output (y)")
+    fig1.update_layout(hovermode="x unified")
     st.plotly_chart(fig1, use_container_width=True)
     
-    st.success("**Key Takeaway:** The goal is to set your parameters (the slope and intercept of the line) so that the line runs as close to all the points as possible.")
+    st.info("**KEY INSIGHT:** By mapping a continuous vector across your coordinates, you minimize the Euclidean distance to your actual structural endpoints.")
 
 
 with tab2:
-    st.header("Error Visualization: Mean Squared Error (MSE)")
-    st.write("To mathematically determine how well our line fits, we calculate the difference between predictions and actual values. These differences are your **residuals**, and averaging their squares gets us the MSE.")
+    st.header("Error Topology: Mean Squared Error")
+    st.markdown("Calculating standard deviation penalty against structural endpoints.")
     
-    st.metric(label="Current Model Mean Squared Error (MSE)", value=f"{current_mse:,.2f}")
+    st.metric(label="Calculated Model Mean Squared Error (MSE)", value=f"{current_mse:,.2f}")
     
     fig2 = go.Figure()
-    fig2.add_trace(go.Scatter(x=X, y=y, mode='markers', name='Data', marker=dict(color='dodgerblue', size=8)))
-    fig2.add_trace(go.Scatter(x=X, y=y_pred_manual, mode='lines', name='Prediction', line=dict(color='salmon', width=3)))
+    fig2.add_trace(go.Scatter(x=X, y=y, mode='markers', name='Data Vector', marker=dict(color=C_DATA, size=10, opacity=0.7)))
+    fig2.add_trace(go.Scatter(x=X, y=y_pred_manual, mode='lines', name='Manual Projection', line=dict(color=C_PRED, width=3)))
     
     if show_residuals:
+        # Optimization: Plotting residuals efficiently using None-separated coordinates instead of appending traces
+        res_x, res_y = [], []
         for i in range(len(X)):
-            fig2.add_trace(go.Scatter(
-                x=[X[i], X[i]], 
-                y=[y[i], y_pred_manual[i]], 
-                mode='lines', 
-                line=dict(color='orange', width=2, dash='dot'), 
-                showlegend=(i==0), 
-                name='Residuals (Errors)'
-            ))
+            res_x.extend([X[i], X[i], None])
+            res_y.extend([y[i], y_pred_manual[i], None])
+        fig2.add_trace(go.Scatter(x=res_x, y=res_y, mode='lines', name='Geometric Residuals', line=dict(color=C_RES, width=2, dash='dot')))
             
-    fig2.update_layout(title="Visualizing Prediction Errors", xaxis_title="X", yaxis_title="y")
+    fig2 = apply_premium_layout(fig2, "Error Vector Calculation", "X", "Y")
     st.plotly_chart(fig2, use_container_width=True)
     
-    st.success("**Key Takeaway:** A smaller MSE translates to shorter orange dashed lines. Since MSE squares the errors, larger errors are penalized far more severely than small ones.")
+    st.info("**KEY INSIGHT:** Because the MSE algorithm squares residual length, larger geometric anomalies produce hyper-inflated penalties to the entire projection string.")
 
 
 with tab3:
-    st.header("The Loss Landscape")
-    st.write("Imagine we map out the MSE for every possible combination of $m$ and $b$. It forms a 3D bowl shape. Finding the best regression line means finding the lowest point (the bottom of the bowl) on this loss landscape.")
+    st.header("The Loss Landscape Surface")
+    st.markdown("A continuous 3D mathematical structure mapping out the penalty cost to every possible scalar adjustment in slope ($m$) and bias ($b$).")
     
     col1, col2 = st.columns(2)
     with col1:
-        st.subheader("Contour Plot (Top-down view)")
-        fig_contour = go.Figure(data=go.Contour(z=Z_grid, x=m_range, y=b_range, colorscale='Viridis', contours_coloring='fill'))
-        fig_contour.add_trace(go.Scatter(x=[m_val], y=[b_val], mode='markers', name='Current Params', marker=dict(color='red', size=14, symbol='star')))
-        fig_contour.update_layout(xaxis_title="Slope (m)", yaxis_title="Intercept (b)", title="MSE Loss Contours")
+        st.subheader("Orthographic Depth Matrix")
+        fig_contour = go.Figure(data=go.Contour(z=Z_grid, x=m_range, y=b_range, colorscale='Plasma', contours_coloring='fill', line_width=1))
+        fig_contour.add_trace(go.Scatter(x=[m_val], y=[b_val], mode='markers', name='Model Vector', marker=dict(color='#FFFFFF', size=14, symbol='star', line=dict(color='black', width=2))))
+        fig_contour = apply_premium_layout(fig_contour, "MSE Spectral Contours", "Slope (m)", "Intercept Bias (b)")
         st.plotly_chart(fig_contour, use_container_width=True)
         
     with col2:
-        st.subheader("3D Surface Plot")
-        fig_surface = go.Figure(data=[go.Surface(z=Z_grid, x=m_range, y=b_range, colorscale='Viridis', opacity=0.9)])
-        fig_surface.add_trace(go.Scatter3d(x=[m_val], y=[b_val], z=[current_mse], mode='markers', name='Current Position', marker=dict(color='red', size=8)))
-        fig_surface.update_layout(scene=dict(xaxis_title='m', yaxis_title='b', zaxis_title='MSE Error Level'), margin=dict(l=0, r=0, b=0, t=30))
+        st.subheader("3D Convex Topology")
+        fig_surface = go.Figure(data=[go.Surface(z=Z_grid, x=m_range, y=b_range, colorscale='Plasma', opacity=0.95)])
+        fig_surface.add_trace(go.Scatter3d(x=[m_val], y=[b_val], z=[current_mse], mode='markers', name='Active Trajectory', marker=dict(color='cyan', size=10, symbol='diamond')))
+        fig_surface.update_layout(
+            template=PLOTLY_TEMPLATE, paper_bgcolor=BG_COLOR, plot_bgcolor=BG_COLOR,
+            scene=dict(xaxis_title='Slope (m)', yaxis_title='Intercept (b)', zaxis=dict(title='MSE Error Magnitude', backgroundcolor="rgba(0,0,0,0)")),
+            margin=dict(l=0, r=0, b=0, t=10)
+        )
         st.plotly_chart(fig_surface, use_container_width=True)
 
-    st.success("**Key Takeaway:** The Loss Landscape for Mean Squared Error is perfectly completely bowl-shaped (convex). Because of this, Gradient Descent will always slide down into the single global minimum if appropriately tuned.")
+    st.info("**KEY INSIGHT:** Finding the best fit is mathematically identical to rolling a ball down the sloped hills of this matrix until it rests precisely in the isolated global minimum trough.")
 
 
 with tab4:
-    st.header("Gradient Descent in Action")
-    st.write("Gradient Descent is the optimization algorithm used to train models. It automatically calculates the slope (gradient) of the loss landscape to adjust parameters $m$ and $b$ step-by-step to walk downhill!")
+    st.header("Gradient Descent Optimizer Core")
+    st.markdown("Watch the algorithm extract spatial gradients to autonomously navigate down the loss terrain.")
     
-    # Run gradient descent tracking
     history = gradient_descent(X, y, m_val, b_val, learning_rate, n_iterations)
-    m_hist = [h['m'] for h in history]
-    b_hist = [h['b'] for h in history]
+    m_hist, b_hist = [h['m'] for h in history], [h['b'] for h in history]
     
-    # Determine frames
-    step_size = max(1, len(m_hist) // 50) # Approx 50 frames to ensure smooth web animation
+    step_size = max(1, len(m_hist) // 60)
     frame_indices = list(range(0, len(m_hist), step_size))
-    if len(m_hist) - 1 not in frame_indices:
-        frame_indices.append(len(m_hist) - 1)
+    if len(m_hist) - 1 not in frame_indices: frame_indices.append(len(m_hist) - 1)
         
     frames = [
         go.Frame(
-            data=[go.Scatter(x=m_hist[:k+1], y=b_hist[:k+1], mode='lines+markers', line=dict(color='white', width=2), marker=dict(color='white', size=5))],
-            name=f"Iter {k}"
-        )
-        for k in frame_indices
+            data=[go.Scatter(x=m_hist[:k+1], y=b_hist[:k+1], mode='lines+markers', line=dict(color=C_DATA, width=3), marker=dict(color='white', size=7))],
+            name=f"Epoch {k}"
+        ) for k in frame_indices
     ]
     
-    fig_gd = go.Figure(data=go.Contour(z=Z_grid, x=m_range, y=b_range, colorscale='Viridis'))
-    fig_gd.add_trace(go.Scatter(x=[m_hist[0]], y=[b_hist[0]], mode='markers', line=dict(color='white', width=2), marker=dict(color='white', size=8)))
+    fig_gd = go.Figure(data=go.Contour(z=Z_grid, x=m_range, y=b_range, colorscale='Plasma', opacity=0.8))
+    fig_gd.add_trace(go.Scatter(x=[m_hist[0]], y=[b_hist[0]], mode='markers', marker=dict(color='white', size=10)))
     
-    # Update Frames
     fig_gd.update(frames=frames)
-    
-    # Layout and Buttons for animation
+    fig_gd = apply_premium_layout(fig_gd, "Descent Engine Animation", "Slope Scale (m)", "Intercept Deviation (b)")
     fig_gd.update_layout(
         updatemenus=[dict(
             type="buttons",
+            showactive=False,
             buttons=[
-                dict(label="▶ Play Trajectory", method="animate", args=[None, dict(frame=dict(duration=80, redraw=True), fromcurrent=True, transition=dict(duration=0))]),
-                dict(label="⏸️ Pause", method="animate", args=[[None], dict(frame=dict(duration=0, redraw=False), mode="immediate", transition=dict(duration=0))])
+                dict(label="► INITIALIZE TRAJECTORY", method="animate", args=[None, dict(frame=dict(duration=80, redraw=True), fromcurrent=True, transition=dict(duration=0))]),
+                dict(label="❚❚ FREEZE", method="animate", args=[[None], dict(frame=dict(duration=0, redraw=False), mode="immediate", transition=dict(duration=0))])
             ],
-            x=0.0, y=1.1, xanchor="left", yanchor="top", direction="left"
+            x=0.0, y=1.1, xanchor="left", yanchor="top", direction="left", font=dict(color="white"), bgcolor="rgba(255, 0, 127, 0.4)"
         )],
         sliders=[dict(
             steps=[dict(method='animate', args=[[f.name], dict(mode='immediate', frame=dict(duration=80, redraw=True), transition=dict(duration=0))], label=f.name.split()[-1]) for f in frames],
-            active=0, x=0.0, y=-0.1, len=1.0, currentvalue=dict(font=dict(size=15), prefix="Iteration: ", visible=True)
-        )],
-        xaxis_title="Slope (m)", yaxis_title="Intercept (b)", title="Gradient Descent Optimizer Path"
+            active=0, x=0.0, y=-0.1, len=1.0, currentvalue=dict(font=dict(size=15, color=C_PRED), prefix="Status: ", visible=True),
+            font=dict(color='white')
+        )]
     )
-    
     st.plotly_chart(fig_gd, use_container_width=True)
     
     col_k, col_v = st.columns(2)
-    col_k.metric("Starting Location", f"m={m_val:.2f}, b={b_val:.2f}")
-    col_v.metric("Final Converged Location", f"m={m_hist[-1]:.2f}, b={b_hist[-1]:.2f}")
+    with col_k: st.metric("Deployment Point", f"m={m_val:.2f}, b={b_val:.2f}")
+    with col_v: st.metric("Terminal Convergence State", f"m={m_hist[-1]:.2f}, b={b_hist[-1]:.2f}")
     
-    st.success("**Key Takeaway:** It begins by taking massive leaps on steep parts of the loss landscape, but beautifully slows down and takes miniature steps as it approaches the flat global minimum.")
+    st.info("**KEY INSIGHT:** Momentum drops sharply as the terrain flattens, preventing the ball from aggressively overshooting the target and destabilizing.")
 
 
 with tab5:
-    st.header("Learning Rate Experiments")
-    st.write("The Learning Rate ($\\alpha$) is arguably the most crucial hyperparameter. It determines the scale of steps. Test what happens when it is too small, just right, or aggressively large.")
+    st.header("Learning Rate Optimization (α)")
+    st.markdown("Test multi-variable descent explosions based on stride magnitudes.")
     
     col_a, col_b, col_c = st.columns(3)
-    lr_small = col_a.number_input("Small LR (Crawling)", value=0.001, format="%f")
-    lr_opt = col_b.number_input("Optimal LR (Steady)", value=0.04, format="%f")
-    lr_large = col_c.number_input("Large LR (Diverging)", value=0.08, format="%f")
+    lr_small = col_a.number_input("CRAWL (α)", value=0.001, format="%f")
+    lr_opt = col_b.number_input("OPTIMAL (α)", value=0.04, format="%f")
+    lr_large = col_c.number_input("DIVERGE (α)", value=0.08, format="%f")
     
     hist_small = gradient_descent(X, y, -5, -5, lr_small, n_iterations)
     hist_opt = gradient_descent(X, y, -5, -5, lr_opt, n_iterations)
     hist_large = gradient_descent(X, y, -5, -5, lr_large, n_iterations)
     
     fig_lr = go.Figure()
-    fig_lr.add_trace(go.Scatter(x=np.arange(len(hist_small)), y=[h['cost'] for h in hist_small], mode='lines', name=f'Small LR ({lr_small})'))
-    fig_lr.add_trace(go.Scatter(x=np.arange(len(hist_opt)), y=[h['cost'] for h in hist_opt], mode='lines', name=f'Optimal LR ({lr_opt})'))
-    fig_lr.add_trace(go.Scatter(x=np.arange(len(hist_large)), y=[h['cost'] for h in hist_large], mode='lines', name=f'Large LR ({lr_large})'))
+    fig_lr.add_trace(go.Scatter(x=np.arange(len(hist_small)), y=[h['cost'] for h in hist_small], mode='lines', name=f'Crawling (α={lr_small})', line=dict(color=C_DATA, width=3)))
+    fig_lr.add_trace(go.Scatter(x=np.arange(len(hist_opt)), y=[h['cost'] for h in hist_opt], mode='lines', name=f'Optimal Stability (α={lr_opt})', line=dict(color=C_GD, width=4)))
+    fig_lr.add_trace(go.Scatter(x=np.arange(len(hist_large)), y=[h['cost'] for h in hist_large], mode='lines', name=f'Matrix Divergence (α={lr_large})', line=dict(color=C_PRED, width=3, dash='dot')))
     
-    fig_lr.update_layout(title="Learning Curve: Cost History Over Epochs", xaxis_title="Training Iteration", yaxis_title="Mean Squared Error Cost", yaxis=dict(type='log'), hovermode="x unified")
+    fig_lr = apply_premium_layout(fig_lr, "Cost Collapse Topography", "Iterative Training Epochs", "MSE Magnitude (Log-Scaled)")
+    fig_lr.update_layout(yaxis=dict(type='log'), hovermode="x unified")
     st.plotly_chart(fig_lr, use_container_width=True)
     
-    st.success("**Key Takeaway:** If the learning rate is too small, your model trains excruciatingly slow. If it is too large, the optimizer overshoots the minimum point on the loss curve and diverges into infinity!")
+    st.info("**KEY INSIGHT:** A learning rate that is too massive causes the engine to bounce randomly across the gradient walls, destroying the model and propelling error towards infinity.")
 
 
 with tab6:
-    st.header("Noise & Outliers Impact")
-    st.write("Real-world application datasets are rarely perfectly clean. Watch how a rigorous algorithm shifts to adapt to inherent noise and extreme isolated outliers.")
+    st.header("Anomaly Resistance & Dataset Contamination")
+    st.markdown("Visualizing algorithmic failure cascades triggered by massive outlier injections.")
     
-    # Analytical best fit line (least squares method via polyfit)
     try:
         y_clean = true_m * X + true_b
         m_clean, b_clean = np.polyfit(X, y_clean, 1)
         m_current, b_current = np.polyfit(X, y, 1)
         
         fig_comp = go.Figure()
-        fig_comp.add_trace(go.Scatter(x=X, y=y, mode='markers', name='Current Data Pool', marker=dict(color='gray', size=8)))
-        fig_comp.add_trace(go.Scatter(x=X, y=m_clean*X + b_clean, mode='lines', name='True Baseline Line', line=dict(color='mediumseagreen', dash='dash', width=3)))
-        fig_comp.add_trace(go.Scatter(x=X, y=m_current*X + b_current, mode='lines', name='Algorithm Best Fit', line=dict(color='crimson', width=3)))
+        fig_comp.add_trace(go.Scatter(x=X, y=y, mode='markers', name='Contaminated Vectors', marker=dict(color='gray', size=10, opacity=0.7, line=dict(color='white', width=1))))
+        fig_comp.add_trace(go.Scatter(x=X, y=m_clean*X + b_clean, mode='lines', name='Baseline Ground Truth', line=dict(color=C_GD, dash='dash', width=3)))
+        fig_comp.add_trace(go.Scatter(x=X, y=m_current*X + b_current, mode='lines', name='Tainted Adaptation', line=dict(color=C_PRED, width=4)))
         
-        fig_comp.update_layout(title="Algorithm Resilience on Messy Datasets", xaxis_title="X", yaxis_title="y")
+        fig_comp = apply_premium_layout(fig_comp, "Structural Resistance Test", "Feature Field", "Output Trajectory")
         st.plotly_chart(fig_comp, use_container_width=True)
     except Exception as e:
-        st.warning("Could not calculate fits. Try refreshing.")
+        st.warning("Could not calculate fits. Try refreshing parameters.")
         
-    st.success("**Key Takeaway:** Due to how geometric distance works, an outlier aggressively pulls the entire best fit line towards it. Linear regression algorithms can be profoundly sensitive to massive outliers (lacking dataset robustness).")
+    st.info("**KEY INSIGHT:** Extreme outliers manipulate the Mean Squared Error aggressively due to squaring, literally warping the decision engine away from the primary data mass.")
